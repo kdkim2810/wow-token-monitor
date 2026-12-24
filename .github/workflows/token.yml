@@ -6,6 +6,7 @@ on:
     paths:
       - monitor.py
       - test_monitor.py
+      - test_retry_header.py
       - save_state.sh
       - .github/workflows/token.yml
 
@@ -13,7 +14,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: wow-token-monitor
+  # 작업 브랜치의 점검이 대기 중인 정기 실행을 밀어내지 않도록 그룹을 나눈다.
+  group: ${{ github.event_name == 'push' && github.ref != 'refs/heads/main' && format('wow-token-ci-{0}', github.ref) || 'wow-token-monitor' }}
   cancel-in-progress: false
 
 jobs:
@@ -24,7 +26,8 @@ jobs:
       - name: 저장소 코드 가져오기
         uses: actions/checkout@v7.0.1
         with:
-          ref: main
+          # push는 푸시된 브랜치를 점검하고, 시세 보고와 상태 저장은 항상 main에서 한다.
+          ref: ${{ github.event_name == 'push' && github.ref || 'main' }}
           fetch-depth: 0
 
       - name: 파이썬 환경 설정
